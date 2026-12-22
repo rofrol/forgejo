@@ -208,9 +208,10 @@ func hasProjectPermission(ctx go_ctx.Context, ownerType any, doer,
 		hasPerm = org.Organization.UnitPermission(ctx, doer, unit_model.TypeProjects) >= p
 	// If creation target is user, doer and context user must be identical or site admin
 	case project_module.APIOwnerTypeIndividual:
-		hasPerm = contextUser.ID == doer.ID // write
+		// doer is nil for an anonymous request, which gets no access to user projects
+		hasPerm = doer != nil && contextUser.ID == doer.ID // write
 		if p == perm.AccessModeRead {
-			hasPerm = contextUser.ID == doer.ID || contextUser.Visibility.IsPublic()
+			hasPerm = doer != nil && (contextUser.ID == doer.ID || contextUser.Visibility.IsPublic())
 		}
 	case project_module.APIOwnerTypeRepository:
 		if repo.Repository.UnitEnabled(ctx, unit_model.TypeProjects) {

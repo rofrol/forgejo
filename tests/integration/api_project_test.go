@@ -1310,7 +1310,7 @@ func TestProjectAPICRUD(t *testing.T) {
 	readToken := getTokenForLoggedInUser(t, session,
 		auth_model.AccessTokenScopeReadProject,
 	)
-	org := forgery.CreateOrganisation(t, user)
+	org := forgery.CreateOrganisation(t, user, nil)
 	userRepo := forgery.CreateRepository(t, user, nil)
 	orgRepo := forgery.CreateRepository(t, org.AsUser(), nil)
 
@@ -1750,4 +1750,24 @@ func TestProjectAPIPermissionHandling(t *testing.T) {
 		baseString := getProjectAPIBaseString(runOpts)
 		deleteProject(t, user2WriteToken, baseString, delProj.ID, http.StatusForbidden)
 	})
+}
+
+func TestProjectAPIAnonymousUserProjects(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	// A request without a token for a public user's project used to panic.
+	token := getUserToken(t, "user2", auth_model.AccessTokenScopeWriteProject)
+	var project api.Project
+	DecodeJSON(t, MakeRequest(t, NewRequestWithJSON(t, "POST", "/api/v1/users/user2/projects",
+		&api.CreateOrUpdateProjectOptions{
+			Title:        "of user2",
+			TemplateType: project_module.APITemplateTypeNone.String(),
+			CardType:     project_module.APICardTypeTextOnly.String(),
+		}).AddTokenAuth(token), http.StatusCreated), &project)
+	endpoint := fmt.Sprintf("/api/v1/users/user2/projects/%d", project.ID)
+	MakeRequest(t, NewRequest(t, "GET", endpoint).AddTokenAuth(token), http.StatusOK)
+
+	for _, path := range []string{"/api/v1/users/user2/projects", endpoint, endpoint + "/issues"} {
+		MakeRequest(t, NewRequest(t, "GET", path), http.StatusForbidden)
+	}
 }
