@@ -596,6 +596,19 @@ func Routes() *web.Route {
 				m.Combo("/issues").
 					Get(context.ReqProjectReadPermissions, pI.ListProjectIssues).
 					Post(reqToken(), context.ReqProjectWritePermissions, bind(api.CreateProjectIssueOptions{}), pI.CreateProjectIssue)
+				m.Group("/columns", func() {
+					m.Combo("").
+						Get(context.ReqProjectReadPermissions, pI.ListProjectColumns).
+						Post(reqToken(), context.ReqProjectWritePermissions, bind(api.CreateProjectColumnOptions{}), pI.CreateProjectColumn)
+					m.Post("/move", reqToken(), context.ReqProjectWritePermissions, bind(api.MoveProjectColumnsOptions{}), pI.MoveProjectColumns)
+					m.Group("/{column_id}", func() {
+						m.Combo("").
+							Patch(reqToken(), context.ReqProjectWritePermissions, bind(api.EditProjectColumnOptions{}), pI.EditProjectColumn).
+							Delete(reqToken(), context.ReqProjectWritePermissions, pI.DeleteProjectColumn)
+						m.Get("/issues", context.ReqProjectReadPermissions, pI.ListProjectColumnIssues)
+						m.Post("/issues/move", reqToken(), context.ReqProjectWritePermissions, bind(api.MoveProjectColumnIssuesOptions{}), pI.MoveProjectColumnIssues)
+					}, context.ProjectAssignment)
+				})
 			}, context.ProjectAssignment)
 		})
 	}

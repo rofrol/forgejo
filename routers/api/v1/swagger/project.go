@@ -34,3 +34,17 @@ type swaggerProjectIssueList struct {
 	// in:body
 	Body []api.ProjectIssue `json:"body"`
 }
+
+// ProjectColumn - A column of a project
+// swagger:response ProjectColumn
+type swaggerProjectColumn struct {
+	// in:body
+	Body api.ProjectColumn `json:"body"`
+}
+
+// ProjectColumnList - Columns of a project in board order
+// swagger:response ProjectColumnList
+type swaggerProjectColumnList struct {
+	// in:body
+	Body []api.ProjectColumn `json:"body"`
+}
