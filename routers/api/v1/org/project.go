@@ -214,6 +214,278 @@ func (Project) CreateProjectIssue(ctx *context.APIContext) {
 	projects.CreateProjectIssue(ctx)
 }
 
+// ListProjectColumns lists the columns of a project in board order
+func (Project) ListProjectColumns(ctx *context.APIContext) {
+	// swagger:operation GET /orgs/{org}/projects/{project_id}/columns organization orgListProjectColumns
+	// ---
+	// summary: List the columns of a project in board order
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/ProjectColumnList"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+
+	projects.ListProjectColumns(ctx)
+}
+
+// CreateProjectColumn adds a column at the end of the board
+func (Project) CreateProjectColumn(ctx *context.APIContext) {
+	// swagger:operation POST /orgs/{org}/projects/{project_id}/columns organization orgCreateProjectColumn
+	// ---
+	// summary: Add a column at the end of a project board
+	// consumes:
+	// - application/json
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: body
+	//   in: body
+	//   required: true
+	//   schema:
+	//     "$ref": "#/definitions/CreateProjectColumnOptions"
+	// responses:
+	//   "201":
+	//     "$ref": "#/responses/ProjectColumn"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.CreateProjectColumn(ctx)
+}
+
+// EditProjectColumn updates the title or color of a column
+func (Project) EditProjectColumn(ctx *context.APIContext) {
+	// swagger:operation PATCH /orgs/{org}/projects/{project_id}/columns/{column_id} organization orgEditProjectColumn
+	// ---
+	// summary: Edit the title or color of a project column
+	// consumes:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: id of the column
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: body
+	//   in: body
+	//   required: true
+	//   schema:
+	//     "$ref": "#/definitions/EditProjectColumnOptions"
+	// responses:
+	//   "204":
+	//     "$ref": "#/responses/empty"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.EditProjectColumn(ctx)
+}
+
+// DeleteProjectColumn deletes a column, its issues move to the default column
+func (Project) DeleteProjectColumn(ctx *context.APIContext) {
+	// swagger:operation DELETE /orgs/{org}/projects/{project_id}/columns/{column_id} organization orgDeleteProjectColumn
+	// ---
+	// summary: Delete a project column. Its issues move to the end of the default column, which itself cannot be deleted
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: id of the column
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// responses:
+	//   "204":
+	//     "$ref": "#/responses/empty"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.DeleteProjectColumn(ctx)
+}
+
+// MoveProjectColumns reorders the columns of a project
+func (Project) MoveProjectColumns(ctx *context.APIContext) {
+	// swagger:operation POST /orgs/{org}/projects/{project_id}/columns/move organization orgMoveProjectColumns
+	// ---
+	// summary: Reorder the columns of a project. The list must name every column of the project exactly once
+	// consumes:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: body
+	//   in: body
+	//   required: true
+	//   schema:
+	//     "$ref": "#/definitions/MoveProjectColumnsOptions"
+	// responses:
+	//   "204":
+	//     "$ref": "#/responses/empty"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.MoveProjectColumns(ctx)
+}
+
+// ListProjectColumnIssues lists the issues of a column in the column's order
+func (Project) ListProjectColumnIssues(ctx *context.APIContext) {
+	// swagger:operation GET /orgs/{org}/projects/{project_id}/columns/{column_id}/issues organization orgListProjectColumnIssues
+	// ---
+	// summary: List the issues of a project column in the column's order. Issues the caller cannot read are omitted
+	// produces:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: id of the column
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: page
+	//   in: query
+	//   description: page number of results to return (1-based)
+	//   type: integer
+	// - name: limit
+	//   in: query
+	//   description: page size of results
+	//   type: integer
+	// responses:
+	//   "200":
+	//     "$ref": "#/responses/ProjectIssueList"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+
+	projects.ListProjectColumnIssues(ctx)
+}
+
+// MoveProjectColumnIssues puts issues of the project into a column, in the given order
+func (Project) MoveProjectColumnIssues(ctx *context.APIContext) {
+	// swagger:operation POST /orgs/{org}/projects/{project_id}/columns/{column_id}/issues/move organization orgMoveProjectColumnIssues
+	// ---
+	// summary: Put issues of the project into a column. The named issues come first, in the given order; the other issues of the column follow in their previous relative order
+	// consumes:
+	// - application/json
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: id of the column
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: body
+	//   in: body
+	//   required: true
+	//   schema:
+	//     "$ref": "#/definitions/MoveProjectColumnIssuesOptions"
+	// responses:
+	//   "204":
+	//     "$ref": "#/responses/empty"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.MoveProjectColumnIssues(ctx)
+}
+
 var _ context.ProjectAPI = new(Project)
 
 // Project implements context.ProjectAPI

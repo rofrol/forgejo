@@ -254,4 +254,13 @@ type swaggerParameterBodies struct {
 
 	// in:body
 	CreateProjectIssueOptions api.CreateProjectIssueOptions
+
+	// in:body
+	CreateProjectColumnOptions api.CreateProjectColumnOptions
+	// in:body
+	EditProjectColumnOptions api.EditProjectColumnOptions
+	// in:body
+	MoveProjectColumnsOptions api.MoveProjectColumnsOptions
+	// in:body
+	MoveProjectColumnIssuesOptions api.MoveProjectColumnIssuesOptions
 }

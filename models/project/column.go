@@ -138,6 +138,9 @@ func createDefaultColumnsForProject(ctx context.Context, project *Project) error
 // because sorting is int8 in database
 const maxProjectColumns = 20
 
+// ErrColumnLimitReached is returned when a project already has the maximum number of columns
+var ErrColumnLimitReached = errors.New("maximum number of columns reached")
+
 // CreateColumn adds a new project column to a given project
 func CreateColumn(ctx context.Context, column *Column) error {
 	if len(column.Color) != 0 && !ColumnColorPattern.MatchString(column.Color) {
@@ -152,7 +155,7 @@ func CreateColumn(ctx context.Context, column *Column) error {
 		return err
 	}
 	if res.ColumnCount >= maxProjectColumns {
-		return errors.New("maximum number of columns reached")
+		return ErrColumnLimitReached
 	}
 	// This is the first column in this project to be created, so we make it default
 	if res.ColumnCount == 0 {

@@ -34,6 +34,20 @@ type ProjectAPI interface {
 	ListProjectIssues(ctx *APIContext)
 	// CreateProjectIssue creates an issue in the default column of the project
 	CreateProjectIssue(ctx *APIContext)
+	// ListProjectColumns lists the columns of a project in board order
+	ListProjectColumns(ctx *APIContext)
+	// CreateProjectColumn adds a column at the end of the board
+	CreateProjectColumn(ctx *APIContext)
+	// EditProjectColumn updates the title or color of a column
+	EditProjectColumn(ctx *APIContext)
+	// DeleteProjectColumn deletes a column, its issues move to the default column
+	DeleteProjectColumn(ctx *APIContext)
+	// MoveProjectColumns reorders the columns of a project
+	MoveProjectColumns(ctx *APIContext)
+	// ListProjectColumnIssues lists the issues of a column in the column's order
+	ListProjectColumnIssues(ctx *APIContext)
+	// MoveProjectColumnIssues puts issues of the project into a column, in the given order
+	MoveProjectColumnIssues(ctx *APIContext)
 }
 
 type Project struct {

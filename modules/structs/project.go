@@ -70,3 +70,40 @@ func (m *MoveIssuesOption) GetSortingsMap() map[int64]int64 {
 	}
 	return sortedIssueIDs
 }
+
+type ProjectColumn struct {
+	ID        int64  `json:"id"`
+	ProjectID int64  `json:"project_id"`
+	Title     string `json:"title"`
+	// Color is a "#rrggbb" color code, or empty
+	Color string `json:"color"`
+	// Default marks the column that receives issues added to the project without a column
+	Default bool  `json:"default"`
+	Sorting int64 `json:"sorting"`
+}
+
+type CreateProjectColumnOptions struct {
+	// required: true
+	Title string `json:"title" binding:"Required;MaxSize(100)"`
+	// Color is a "#rrggbb" color code, or empty
+	Color string `json:"color" binding:"MaxSize(7)"`
+}
+
+// EditProjectColumnOptions changes only the fields that are present
+type EditProjectColumnOptions struct {
+	Title *string `json:"title"`
+	// Color is a "#rrggbb" color code, an empty string removes the color
+	Color *string `json:"color"`
+}
+
+type MoveProjectColumnsOptions struct {
+	// ids of all columns of the project, in the new board order
+	// required: true
+	ColumnIDs []int64 `json:"column_ids" binding:"Required"`
+}
+
+type MoveProjectColumnIssuesOptions struct {
+	// ids (not repository indexes) of issues of the project, in their new order
+	// required: true
+	IssueIDs []int64 `json:"issue_ids" binding:"Required"`
+}

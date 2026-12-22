@@ -612,6 +612,27 @@ func ToAPIProjectList(p []*project_model.Project) []*api.Project {
 	return projs
 }
 
+// ToAPIProjectColumn converts project_model.Column to api.ProjectColumn.
+func ToAPIProjectColumn(c *project_model.Column) *api.ProjectColumn {
+	return &api.ProjectColumn{
+		ID:        c.ID,
+		ProjectID: c.ProjectID,
+		Title:     c.Title,
+		Color:     c.Color,
+		Default:   c.Default,
+		Sorting:   int64(c.Sorting),
+	}
+}
+
+// ToAPIProjectColumnList converts a list of project_model.Column to a list of api.ProjectColumn.
+func ToAPIProjectColumnList(columns []*project_model.Column) []*api.ProjectColumn {
+	apiColumns := make([]*api.ProjectColumn, len(columns))
+	for i, column := range columns {
+		apiColumns[i] = ToAPIProjectColumn(column)
+	}
+	return apiColumns
+}
+
 // ToProjectIssue converts project_model.ProjectIssue to api.ProjectIssue.
 func ToProjectIssue(issue *project_model.ProjectIssue) *api.ProjectIssue {
 	return &api.ProjectIssue{
