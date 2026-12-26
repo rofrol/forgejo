@@ -48,6 +48,8 @@ type ProjectAPI interface {
 	ListProjectColumnIssues(ctx *APIContext)
 	// MoveProjectColumnIssues puts issues of the project into a column, in the given order
 	MoveProjectColumnIssues(ctx *APIContext)
+	// DeleteProjectColumnIssue takes an issue off the project, the issue itself stays
+	DeleteProjectColumnIssue(ctx *APIContext)
 }
 
 type Project struct {

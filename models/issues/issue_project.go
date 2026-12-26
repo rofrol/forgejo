@@ -173,6 +173,37 @@ func IssueAssignOrRemoveProject(
 	})
 }
 
+// RemoveProjectIssue takes an issue off its project. It removes exactly the
+// given entry: when the issue was meanwhile moved to another column or project,
+// or taken off, nothing changes and the error is ErrProjectIssueNotExist.
+func RemoveProjectIssue(ctx context.Context, issue *Issue, doer *user_model.User, projectIssue *project_model.ProjectIssue) error {
+	if err := issue.LoadRepo(ctx); err != nil {
+		return err
+	}
+
+	return db.WithTx(ctx, func(ctx context.Context) error {
+		deleted, err := db.GetEngine(ctx).
+			Where("id=? AND issue_id=? AND project_id=? AND project_board_id=?",
+				projectIssue.ID, issue.ID, projectIssue.ProjectID, projectIssue.ProjectColumnID).
+			Delete(&project_model.ProjectIssue{})
+		if err != nil {
+			return err
+		}
+		if deleted == 0 {
+			return project_model.ErrProjectIssueNotExist{IssueID: projectIssue.ID}
+		}
+
+		_, err = CreateComment(ctx, &CreateCommentOptions{
+			Type:         CommentTypeProject,
+			Doer:         doer,
+			Repo:         issue.Repo,
+			Issue:        issue,
+			OldProjectID: projectIssue.ProjectID,
+		})
+		return err
+	})
+}
+
 // NumIssuesInProjects returns the amount of issues assigned to one of the project
 // in the list which the doer can access.
 func NumIssuesInProjects(ctx context.Context, pl []*project_model.Project, doer *user_model.User, org *org_model.Organization, isClosed optional.Option[bool]) (map[int64]int, error) {

@@ -486,6 +486,48 @@ func (Project) MoveProjectColumnIssues(ctx *context.APIContext) {
 	projects.MoveProjectColumnIssues(ctx)
 }
 
+// DeleteProjectColumnIssue takes an issue off the project, the issue itself stays
+func (Project) DeleteProjectColumnIssue(ctx *context.APIContext) {
+	// swagger:operation DELETE /orgs/{org}/projects/{project_id}/columns/{column_id}/issues/{issue_id} organization orgDeleteProjectColumnIssue
+	// ---
+	// summary: Take an issue off a project. The issue itself is not deleted
+	// parameters:
+	// - name: org
+	//   in: path
+	//   description: name of the organization
+	//   type: string
+	//   required: true
+	// - name: project_id
+	//   in: path
+	//   description: id of the project
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: column_id
+	//   in: path
+	//   description: id of the column
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// - name: issue_id
+	//   in: path
+	//   description: id of the project issue, the field id of an entry in the list of the column (not the id or number of the issue)
+	//   type: integer
+	//   format: int64
+	//   required: true
+	// responses:
+	//   "204":
+	//     "$ref": "#/responses/empty"
+	//   "403":
+	//     "$ref": "#/responses/forbidden"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
+	//   "422":
+	//     "$ref": "#/responses/validationError"
+
+	projects.DeleteProjectColumnIssue(ctx)
+}
+
 var _ context.ProjectAPI = new(Project)
 
 // Project implements context.ProjectAPI

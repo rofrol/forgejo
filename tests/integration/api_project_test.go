@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	auth_model "forgejo.org/models/auth"
+	"forgejo.org/models/db"
 	issues_model "forgejo.org/models/issues"
 	"forgejo.org/models/organization"
 	"forgejo.org/models/perm"
@@ -1800,6 +1801,138 @@ func addIssueToProject(t *testing.T, token, projectEndpoint string, repo *repo_m
 	return issue.ID
 }
 
+// getProjectIssueID returns the id of the project's entry for the issue.
+func getProjectIssueID(t *testing.T, issueID int64) int64 {
+	t.Helper()
+	return unittest.AssertExistsAndLoadBean(t, &project_model.ProjectIssue{IssueID: issueID}).ID
+}
+
+func deleteProjectColumnIssue(t *testing.T, token, projectEndpoint string, columnID, projectIssueID int64, status int) {
+	t.Helper()
+	requestWithAuth(t, token, "DELETE", fmt.Sprintf("%s/columns/%d/issues/%d", projectEndpoint, columnID, projectIssueID), status)
+}
+
+func TestProjectAPIDeleteColumnIssue(t *testing.T) {
+	defer tests.PrepareTestEnv(t)()
+
+	user := forgery.CreateUser(t, nil)
+	token := getTokenForLoggedInUser(t, loginUser(t, user.Name),
+		auth_model.AccessTokenScopeWriteProject, auth_model.AccessTokenScopeWriteIssue)
+	org := forgery.CreateOrganisation(t, user, nil)
+	userRepo := forgery.CreateRepository(t, user, nil)
+	orgRepo := forgery.CreateRepository(t, org.AsUser(), nil)
+	userRepo.Owner = user
+	orgRepo.Owner = org.AsUser()
+
+	for _, opts := range []*runOpts{
+		{ownerType: project_module.APIOwnerTypeRepository, owner: user, repo: userRepo},
+		{ownerType: project_module.APIOwnerTypeIndividual, owner: user, repo: userRepo},
+		{ownerType: project_module.APIOwnerTypeOrganization, owner: org.AsUser(), repo: orgRepo},
+	} {
+		t.Run(opts.ownerType.String(), func(t *testing.T) {
+			defer tests.PrintCurrentTest(t)()
+			opts.token = token
+			project := createProject(t, opts, "queue")
+			endpoint := fmt.Sprintf("%s/projects/%d", getProjectAPIBaseString(opts), project.ID)
+			a := createProjectColumn(t, token, endpoint, "a")
+			b := createProjectColumn(t, token, endpoint, "b")
+			one := addIssueToProject(t, token, endpoint, opts.repo, "one")
+			two := addIssueToProject(t, token, endpoint, opts.repo, "two")
+			three := addIssueToProject(t, token, endpoint, opts.repo, "three")
+			moveProjectColumnIssues(t, token, endpoint, b.ID, http.StatusNoContent, three)
+			issueBefore := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: one})
+			// a client learns the id of the entry from the list
+			var listed []api.ProjectIssue
+			DecodeJSON(t, requestWithAuth(t, token, "GET", fmt.Sprintf("%s/columns/%d/issues", endpoint, a.ID), http.StatusOK), &listed)
+			require.Len(t, listed, 2)
+			require.Equal(t, one, listed[0].Issue.ID)
+			projectIssueID := listed[0].ID
+
+			// the column in the path must hold the issue, and an entry has an id
+			deleteProjectColumnIssue(t, token, endpoint, b.ID, projectIssueID, http.StatusNotFound)
+			deleteProjectColumnIssue(t, token, endpoint, a.ID, 0, http.StatusUnprocessableEntity)
+			assert.Equal(t, []int64{one, two}, listProjectColumnIssueIDs(t, token, endpoint, a.ID))
+
+			deleteProjectColumnIssue(t, token, endpoint, a.ID, projectIssueID, http.StatusNoContent)
+
+			assert.Equal(t, []int64{two}, listProjectColumnIssueIDs(t, token, endpoint, a.ID))
+			assert.Equal(t, []int64{three}, listProjectColumnIssueIDs(t, token, endpoint, b.ID))
+			unittest.AssertNotExistsBean(t, &project_model.ProjectIssue{IssueID: one})
+			issueAfter := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: one})
+			assert.Equal(t, issueBefore.Title, issueAfter.Title)
+			assert.Equal(t, issueBefore.IsClosed, issueAfter.IsClosed)
+			comment := unittest.AssertExistsAndLoadBean(t, &issues_model.Comment{IssueID: one, Type: issues_model.CommentTypeProject, OldProjectID: project.ID})
+			assert.Equal(t, user.ID, comment.PosterID)
+			assert.Zero(t, comment.ProjectID)
+			assert.Equal(t, []int64{a.ID, b.ID}, listProjectColumnIDs(t, token, endpoint))
+			getProject(t, token, getProjectAPIBaseString(opts), project.ID, http.StatusOK)
+
+			// it is gone
+			deleteProjectColumnIssue(t, token, endpoint, a.ID, projectIssueID, http.StatusNotFound)
+		})
+	}
+
+	// the caller may write everything here, so only the ownership of the entry can refuse
+	t.Run("issue of another repository of the same owner", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		otherRepo := forgery.CreateRepository(t, user, nil)
+		otherRepo.Owner = user
+		opts := &runOpts{ownerType: project_module.APIOwnerTypeRepository, owner: user, repo: userRepo, token: token}
+		otherOpts := &runOpts{ownerType: project_module.APIOwnerTypeRepository, owner: user, repo: otherRepo, token: token}
+		endpoint := fmt.Sprintf("%s/projects/%d", getProjectAPIBaseString(opts), createProject(t, opts, "mine").ID)
+		otherEndpoint := fmt.Sprintf("%s/projects/%d", getProjectAPIBaseString(otherOpts), createProject(t, otherOpts, "other").ID)
+		column := createProjectColumn(t, token, endpoint, "a")
+		otherColumn := createProjectColumn(t, token, otherEndpoint, "a")
+		otherIssue := addIssueToProject(t, token, otherEndpoint, otherRepo, "other")
+
+		deleteProjectColumnIssue(t, token, endpoint, column.ID, getProjectIssueID(t, otherIssue), http.StatusNotFound)
+		deleteProjectColumnIssue(t, token, endpoint, otherColumn.ID, getProjectIssueID(t, otherIssue), http.StatusNotFound)
+		assert.Equal(t, []int64{otherIssue}, listProjectColumnIssueIDs(t, token, otherEndpoint, otherColumn.ID))
+	})
+
+	t.Run("issue the caller can read but not write", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		member := forgery.CreateUser(t, nil)
+		team := forgery.CreateTeam(t, org, &forgery.CreateTeamOptions{Mode: perm.AccessModeWrite, Members: []*user_model.User{member}})
+		// the team gets access to repositories created after it
+		teamRepo := forgery.CreateRepository(t, org.AsUser(), nil)
+		teamRepo.Owner = org.AsUser()
+		setIssuesAccess := func(mode perm.AccessMode) {
+			_, err := db.GetEngine(t.Context()).Where("team_id=? AND type=?", team.ID, unit.TypeIssues).
+				Cols("access_mode").Update(&organization.TeamUnit{AccessMode: mode})
+			require.NoError(t, err)
+		}
+		memberToken := getTokenForLoggedInUser(t, loginUser(t, member.Name), auth_model.AccessTokenScopeWriteProject)
+		opts := &runOpts{ownerType: project_module.APIOwnerTypeOrganization, owner: org.AsUser(), token: token}
+		endpoint := fmt.Sprintf("%s/projects/%d", getProjectAPIBaseString(opts), createProject(t, opts, "team").ID)
+		column := createProjectColumn(t, token, endpoint, "a")
+		issue := addIssueToProject(t, token, endpoint, teamRepo, "one")
+
+		setIssuesAccess(perm.AccessModeRead)
+		assert.Equal(t, []int64{issue}, listProjectColumnIssueIDs(t, memberToken, endpoint, column.ID))
+		deleteProjectColumnIssue(t, memberToken, endpoint, column.ID, getProjectIssueID(t, issue), http.StatusNotFound)
+		assert.Equal(t, []int64{issue}, listProjectColumnIssueIDs(t, token, endpoint, column.ID))
+		setIssuesAccess(perm.AccessModeWrite)
+		deleteProjectColumnIssue(t, memberToken, endpoint, column.ID, getProjectIssueID(t, issue), http.StatusNoContent)
+	})
+
+	t.Run("issue the token cannot see", func(t *testing.T) {
+		defer tests.PrintCurrentTest(t)()
+		publicOnlyToken := getTokenForLoggedInUser(t, loginUser(t, user.Name),
+			auth_model.AccessTokenScopeWriteProject, auth_model.AccessTokenScopePublicOnly)
+		private := forgery.CreateRepository(t, user, &forgery.CreateRepositoryOptions{IsPrivate: true})
+		private.Owner = user
+		opts := &runOpts{ownerType: project_module.APIOwnerTypeIndividual, owner: user, token: token}
+		project := createProject(t, opts, "mixed")
+		endpoint := fmt.Sprintf("%s/projects/%d", getProjectAPIBaseString(opts), project.ID)
+		column := createProjectColumn(t, token, endpoint, "a")
+		secret := addIssueToProject(t, token, endpoint, private, "secret")
+
+		deleteProjectColumnIssue(t, publicOnlyToken, endpoint, column.ID, getProjectIssueID(t, secret), http.StatusNotFound)
+		assert.Equal(t, []int64{secret}, listProjectColumnIssueIDs(t, token, endpoint, column.ID))
+	})
+}
+
 func TestProjectAPIColumnsAndOrder(t *testing.T) {
 	defer tests.PrepareTestEnv(t)()
 
@@ -1955,6 +2088,7 @@ func TestProjectAPIColumnsForeignIDs(t *testing.T) {
 		requestWithAuth(t, token, "DELETE", fmt.Sprintf("%s/columns/%d", foreign, otherSecond.ID), http.StatusNotFound)
 		requestWithAuth(t, token, "GET", fmt.Sprintf("%s/columns/%d/issues", foreign, otherColumn.ID), http.StatusNotFound)
 		moveProjectColumnIssues(t, token, foreign, otherSecond.ID, http.StatusNotFound, otherIssue)
+		deleteProjectColumnIssue(t, token, foreign, otherColumn.ID, getProjectIssueID(t, otherIssue), http.StatusNotFound)
 	})
 
 	t.Run("column of another project", func(t *testing.T) {
@@ -1964,6 +2098,8 @@ func TestProjectAPIColumnsForeignIDs(t *testing.T) {
 		requestWithAuth(t, token, "DELETE", foreign, http.StatusNotFound)
 		requestWithAuth(t, token, "GET", foreign+"/issues", http.StatusNotFound)
 		moveProjectColumnIssues(t, token, endpoint, otherSecond.ID, http.StatusNotFound, issue)
+		deleteProjectColumnIssue(t, token, endpoint, otherColumn.ID, getProjectIssueID(t, otherIssue), http.StatusNotFound)
+		deleteProjectColumnIssue(t, token, endpoint, otherColumn.ID, getProjectIssueID(t, issue), http.StatusNotFound)
 		jsonRequestWithAuth(t, token, "POST", endpoint+"/columns/move", http.StatusUnprocessableEntity,
 			&api.MoveProjectColumnsOptions{ColumnIDs: []int64{otherSecond.ID}})
 	})
@@ -1973,6 +2109,8 @@ func TestProjectAPIColumnsForeignIDs(t *testing.T) {
 		moveProjectColumnIssues(t, token, endpoint, column.ID, http.StatusUnprocessableEntity, issue, otherIssue)
 		moveProjectColumnIssues(t, token, endpoint, column.ID, http.StatusUnprocessableEntity, loose.ID)
 		moveProjectColumnIssues(t, token, endpoint, column.ID, http.StatusUnprocessableEntity, 999999)
+		deleteProjectColumnIssue(t, token, endpoint, column.ID, getProjectIssueID(t, otherIssue), http.StatusNotFound)
+		deleteProjectColumnIssue(t, token, endpoint, column.ID, 999999, http.StatusNotFound)
 	})
 
 	t.Run("project of another user through the own path", func(t *testing.T) {
@@ -2018,6 +2156,7 @@ func TestProjectAPIColumnsPermissions(t *testing.T) {
 		requestWithAuth(t, token, "DELETE", columnEndpoint, status)
 		jsonRequestWithAuth(t, token, "POST", endpoint+"/columns/move", status, &api.MoveProjectColumnsOptions{ColumnIDs: []int64{column.ID}})
 		moveProjectColumnIssues(t, token, endpoint, column.ID, status, issueID)
+		deleteProjectColumnIssue(t, token, endpoint, column.ID, getProjectIssueID(t, issueID), status)
 	}
 
 	t.Run("repository", func(t *testing.T) {

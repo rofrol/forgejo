@@ -11,7 +11,9 @@ import (
 	issues_model "forgejo.org/models/issues"
 	project_model "forgejo.org/models/project"
 	user_model "forgejo.org/models/user"
+	project_module "forgejo.org/modules/project"
 	project_types "forgejo.org/modules/structs"
+	"forgejo.org/modules/validation"
 )
 
 // ValidIssueIDs checks if the IDs of the given issue list are valid.
@@ -25,6 +27,26 @@ func ValidIssueIDs(ctx context.Context, ownerID int64, issues issues_model.Issue
 		}
 	}
 	return nil
+}
+
+// GetValidProjectIssueByID gets a single ProjectIssue by its ID.
+// Makes sure the ID is not zero and the ProjectID and ColumnID match for that issue.
+func GetValidProjectIssueByID(ctx context.Context, projectID, columnID, projectIssueID int64) (*project_model.ProjectIssue, error) {
+	if projectIssueID == 0 {
+		return nil, validation.ErrNotValid{
+			Message: "project issue ID must not be empty",
+		}
+	}
+	projectIssue, err := project_model.GetProjectIssue(ctx, projectIssueID)
+	if err != nil {
+		return nil, fmt.Errorf("could not get project issue %d: %w", projectIssueID, err)
+	}
+	if projectIssue.ProjectID != projectID || projectIssue.ProjectColumnID != columnID {
+		return nil, project_module.ErrMismatchedID{
+			Message: fmt.Sprintf("project issue %d did not belong to column %d of project %d", projectIssueID, columnID, projectID),
+		}
+	}
+	return projectIssue, nil
 }
 
 // CreateIssueInProject creates a ProjectIssue in a Project in the column with the given ID.
