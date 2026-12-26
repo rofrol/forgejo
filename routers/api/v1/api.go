@@ -607,6 +607,7 @@ func Routes() *web.Route {
 							Delete(reqToken(), context.ReqProjectWritePermissions, pI.DeleteProjectColumn)
 						m.Get("/issues", context.ReqProjectReadPermissions, pI.ListProjectColumnIssues)
 						m.Post("/issues/move", reqToken(), context.ReqProjectWritePermissions, bind(api.MoveProjectColumnIssuesOptions{}), pI.MoveProjectColumnIssues)
+						m.Delete("/issues/{issue_id}", reqToken(), context.ReqProjectWritePermissions, pI.DeleteProjectColumnIssue)
 					}, context.ProjectAssignment)
 				})
 			}, context.ProjectAssignment)

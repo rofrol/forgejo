@@ -8,6 +8,7 @@ import (
 	"net/http"
 
 	"forgejo.org/models/db"
+	issues_model "forgejo.org/models/issues"
 	access_model "forgejo.org/models/perm/access"
 	project_model "forgejo.org/models/project"
 	"forgejo.org/modules/container"
@@ -76,8 +77,7 @@ func getColumnFromPath(ctx *context.APIContext, project *project_model.Project) 
 	column, err := project_service.GetValidProjectColumnByID(ctx, project.ID, ctx.Project().ProjectColumnID)
 	if err != nil {
 		// column ID 0 is ErrNotValid, a column of another project is ErrMismatchedID
-		_, mismatched := errors.AsType[project_module.ErrMismatchedID](err)
-		if mismatched || validation.IsErrNotValid(err) || project_model.IsErrProjectColumnNotExist(err) {
+		if project_module.IsErrMismatchedID(err) || validation.IsErrNotValid(err) || project_model.IsErrProjectColumnNotExist(err) {
 			ctx.NotFound("GetValidProjectColumnByID", err)
 		} else {
 			ctx.ServerError("GetValidProjectColumnByID", err)
@@ -380,6 +380,66 @@ func MoveProjectColumnIssues(ctx *context.APIContext) {
 
 	if err := project_model.MoveIssuesOnProjectColumn(ctx, column, sortedIssueIDs); err != nil {
 		ctx.ServerError("MoveIssuesOnProjectColumn", err)
+		return
+	}
+	ctx.Status(http.StatusNoContent)
+}
+
+// DeleteProjectColumnIssue takes an issue off the project. The path names the
+// entry of the project (the id of a ProjectIssue), not the id of the issue.
+func DeleteProjectColumnIssue(ctx *context.APIContext) {
+	project := getProjectForWrite(ctx)
+	if project == nil {
+		return
+	}
+	column := getColumnFromPath(ctx, project)
+	if column == nil {
+		return
+	}
+
+	projectIssue, err := project_service.GetValidProjectIssueByID(ctx, project.ID, column.ID, ctx.Project().ProjectIssueID)
+	if err != nil {
+		if project_model.IsErrProjectIssueNotExist(err) || project_module.IsErrMismatchedID(err) {
+			// do not reveal whether the entry exists elsewhere
+			ctx.NotFound()
+		} else if validation.IsErrNotValid(err) {
+			ctx.Error(http.StatusUnprocessableEntity, "Invalid Arguments", err)
+		} else {
+			ctx.ServerError("GetValidProjectIssueByID", err)
+		}
+		return
+	}
+
+	issue, err := issues_model.GetIssueByID(ctx, projectIssue.IssueID)
+	if err != nil {
+		if issues_model.IsErrIssueNotExist(err) {
+			ctx.NotFound()
+		} else {
+			ctx.ServerError("GetIssueByID", err)
+		}
+		return
+	}
+	if err := issue.LoadRepo(ctx); err != nil {
+		ctx.ServerError("LoadRepo", err)
+		return
+	}
+	// like adding an issue to a project, taking it off needs write access to the issue
+	permission, err := access_model.GetUserRepoPermissionWithReducer(ctx, issue.Repo, ctx.Doer(), ctx.Reducer())
+	if err != nil {
+		ctx.ServerError("GetUserRepoPermissionWithReducer", err)
+		return
+	}
+	if !permission.CanWriteIssuesOrPulls(issue.IsPull) {
+		ctx.NotFound()
+		return
+	}
+
+	if err := issues_model.RemoveProjectIssue(ctx, issue, ctx.Doer(), projectIssue); err != nil {
+		if project_model.IsErrProjectIssueNotExist(err) {
+			ctx.NotFound()
+		} else {
+			ctx.ServerError("RemoveProjectIssue", err)
+		}
 		return
 	}
 	ctx.Status(http.StatusNoContent)

@@ -4711,6 +4711,62 @@
         }
       }
     },
+    "/orgs/{org}/projects/{project_id}/columns/{column_id}/issues/{issue_id}": {
+      "delete": {
+        "tags": [
+          "organization"
+        ],
+        "summary": "Take an issue off a project. The issue itself is not deleted",
+        "operationId": "orgDeleteProjectColumnIssue",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "name of the organization",
+            "name": "org",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project",
+            "name": "project_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the column",
+            "name": "column_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project issue, the field id of an entry in the list of the column (not the id or number of the issue)",
+            "name": "issue_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/responses/empty"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          },
+          "422": {
+            "$ref": "#/responses/validationError"
+          }
+        }
+      }
+    },
     "/orgs/{org}/projects/{project_id}/issues": {
       "get": {
         "produces": [
@@ -20623,6 +20679,72 @@
         }
       }
     },
+    "/repos/{username}/{reponame}/projects/{project_id}/columns/{column_id}/issues/{issue_id}": {
+      "delete": {
+        "tags": [
+          "repository"
+        ],
+        "summary": "Take an issue off a project. The issue itself is not deleted",
+        "operationId": "repoDeleteProjectColumnIssue",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "owner of the repository",
+            "name": "username",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "string",
+            "description": "name of the repository",
+            "name": "reponame",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project",
+            "name": "project_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the column",
+            "name": "column_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project issue, the field id of an entry in the list of the column (not the id or number of the issue)",
+            "name": "issue_id",
+            "in": "path",
+            "required": true
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/responses/empty"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          },
+          "422": {
+            "$ref": "#/responses/validationError"
+          },
+          "423": {
+            "$ref": "#/responses/repoArchivedError"
+          }
+        }
+      }
+    },
     "/repos/{username}/{reponame}/projects/{project_id}/issues": {
       "get": {
         "produces": [
@@ -24837,6 +24959,62 @@
             "schema": {
               "$ref": "#/definitions/MoveProjectColumnIssuesOptions"
             }
+          }
+        ],
+        "responses": {
+          "204": {
+            "$ref": "#/responses/empty"
+          },
+          "403": {
+            "$ref": "#/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
+          },
+          "422": {
+            "$ref": "#/responses/validationError"
+          }
+        }
+      }
+    },
+    "/users/{username}/projects/{project_id}/columns/{column_id}/issues/{issue_id}": {
+      "delete": {
+        "tags": [
+          "user"
+        ],
+        "summary": "Take an issue off a project. The issue itself is not deleted",
+        "operationId": "userDeleteProjectColumnIssue",
+        "parameters": [
+          {
+            "type": "string",
+            "description": "name of the user",
+            "name": "username",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project",
+            "name": "project_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the column",
+            "name": "column_id",
+            "in": "path",
+            "required": true
+          },
+          {
+            "type": "integer",
+            "format": "int64",
+            "description": "id of the project issue, the field id of an entry in the list of the column (not the id or number of the issue)",
+            "name": "issue_id",
+            "in": "path",
+            "required": true
           }
         ],
         "responses": {
