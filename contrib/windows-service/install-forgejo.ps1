@@ -8,10 +8,12 @@ param(
     [string]$InstallDir = (Join-Path $env:ProgramFiles 'Forgejo'),
     [string]$Root = 'C:\forgejo',
     [string]$ForgejoExe = (Join-Path $Root 'bin\forgejo.exe'),
-    [string]$WrapperExe = (Join-Path $PSScriptRoot 'service-wrapper.exe'),
+    [string]$WrapperExe,
     [string]$HealthUrl = 'http://127.0.0.1:3000/api/healthz'
 )
 $ErrorActionPreference = 'Stop'
+# Windows PowerShell 5.1 leaves $PSScriptRoot empty in parameter defaults when run with -File.
+if (-not $WrapperExe) { $WrapperExe = Join-Path $PSScriptRoot 'service-wrapper.exe' }
 
 $data = Join-Path $Root 'data'
 $conf = Join-Path $Root 'conf'
