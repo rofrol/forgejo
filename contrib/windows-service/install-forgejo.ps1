@@ -53,12 +53,13 @@ try {
     }
     if (Get-ForgejoServer) {
         # Asks the server itself to shut down, so requests in progress can finish.
+        $env:HOME = Join-Path $data 'home'
         & $ForgejoExe --config $ini --work-path $data manager shutdown | Out-Host
         $deadline = (Get-Date).AddSeconds(70)
         while ((Get-ForgejoServer) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 500 }
         Get-ForgejoServer | ForEach-Object {
             Write-Warning "PID $($_.ProcessId) did not stop, ending it"
-            Stop-Process -Id $_.ProcessId -Force
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
         }
     }
 
