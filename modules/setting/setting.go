@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"runtime"
 	"strings"
 	"sync"
 	"time"
@@ -251,7 +252,8 @@ func HasInstallLock(rootCfg ConfigProvider) bool {
 
 func mustCurrentRunUserMatch(rootCfg ConfigProvider) {
 	// Does not check run user when the "InstallLock" is off.
-	if HasInstallLock(rootCfg) {
+	// Windows services run as accounts whose names differ from RUN_USER, so there is no check there.
+	if HasInstallLock(rootCfg) && runtime.GOOS != "windows" {
 		currentUser, match := IsRunUserMatchCurrentUser(RunUser)
 		if !match {
 			log.Fatal("Expect user '%s' but current user is: %s", RunUser, currentUser)

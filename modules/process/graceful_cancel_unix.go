@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: GPLv3-or-later
 
 // By default _unix is built on Linux as well, but we have a _linux specialization using pidfd.
-//go:build !linux
+//go:build !linux && !windows
 
 package process
 
