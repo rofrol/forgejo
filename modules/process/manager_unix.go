@@ -1,6 +1,8 @@
 // Copyright 2026 The Forgejo Authors. All rights reserved.
 // SPDX-License-Identifier: GPLv3-or-later
 
+//go:build !windows
+
 package process
 
 import (
